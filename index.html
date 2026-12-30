@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Happy New Year 2027, Asty</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Outfit:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--emas:#ffd58a;--pink:#ff8fb8;--teks:#f4f1ff;--kaca:rgba(255,255,255,.07);--garis:rgba(255,255,255,.18)}
+*{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
+body{min-height:100vh;min-height:100svh;font-family:Outfit,system-ui,sans-serif;font-weight:300;color:var(--teks);
+  background:linear-gradient(#142257,#0a1030 45%,#000) fixed;text-align:center;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:40px 18px 80px}
+section{width:100%;max-width:640px;animation:muncul 1.4s ease both;transition:opacity .7s}
+section.pudar{opacity:0}
+@keyframes muncul{from{opacity:0;transform:translateY(14px)}}
+h1{font-family:'Great Vibes',cursive;font-weight:400;font-size:clamp(3rem,13vw,6rem);line-height:1.2;text-shadow:0 0 24px rgba(255,143,184,.6)}
+.hitung{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:28px 0}
+.kotak,.kartu{background:var(--kaca);border:1px solid var(--garis);border-radius:18px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 0 28px rgba(255,143,184,.18)}
+.kotak{padding:16px 4px}
+.kotak b{display:block;font-weight:600;font-size:clamp(1.7rem,8vw,3rem);font-variant-numeric:tabular-nums;text-shadow:0 0 14px var(--emas)}
+.kilau{background:linear-gradient(100deg,var(--emas) 30%,#fff 45%,var(--pink) 60%,var(--emas) 80%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 16px rgba(255,213,138,.55));animation:kilau 4s linear infinite;padding:0 8px}
+@keyframes kilau{to{background-position:-250% 0}}
+.kartu{margin-top:24px;padding:26px 22px}
+#ketik{min-height:11em;line-height:1.8;white-space:pre-line;font-size:1.05rem}
+button{font:500 .95rem Outfit,sans-serif;color:var(--teks);background:var(--kaca);border:1px solid var(--garis);border-radius:99px;padding:11px 20px;margin:6px 4px;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--pink);box-shadow:0 0 16px rgba(255,143,184,.5)}
+#galeri{display:grid;gap:14px;margin-top:20px}
+#galeri .kartu{margin:0;line-height:1.7;animation:muncul 1s ease both}
+#galeri h2{font:400 2.1rem 'Great Vibes',cursive;color:var(--emas);margin-bottom:6px}
+#galeri img{width:100%;border-radius:12px;margin-bottom:12px}
+#tes{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));font-size:.75rem;opacity:.55;padding:7px 14px;margin:0}
+</style>
+</head>
+<body>
+<canvas id="langit" aria-hidden="true"></canvas>
+<main>
+  <section id="tunggu">
+    <h1>Menuju 2027, bersamamu</h1>
+    <div class="hitung">
+      <div class="kotak"><b id="h">00</b>Hari</div>
+      <div class="kotak"><b id="j">00</b>Jam</div>
+      <div class="kotak"><b id="m">00</b>Menit</div>
+      <div class="kotak"><b id="d">00</b>Detik</div>
+    </div>
+    <p>Sentuh langitnya, Asty. Ada kembang api untukmu.</p>
+  </section>
+
+  <section id="pesta" hidden>
+    <h1 class="kilau">Happy New Year 2027</h1>
+    <div class="kartu">
+      <p id="ketik"></p>
+      <button id="ulang">Putar ulang pesan</button>
+      <button id="lanjut">Buka kartu lainnya</button>
+    </div>
+    <div id="galeri" hidden></div>
+  </section>
+</main>
+<button id="tes">Preview 2027</button>
+
+<script>
+/* ===== EDIT KATA-KATANYA DI SINI ===== */
+
+// Pesan utama (diketik otomatis). Tekan Enter di dalam tanda ` ` untuk baris baru.
+const PESAN = `Untuk Asty, sayangku 🤍
+
+Selamat tahun baru. Terima kasih sudah jadi tempat pulang paling nyaman buatku.
+Di 2027 nanti, aku masih ingin mendengar ceritamu, melihat senyummu, dan menggenggam tanganmu.
+
+Aku sayang kamu, hari ini dan seterusnya.`;
+
+// Kartu tambahan. Untuk menambah foto: taruh file foto di folder yang sama,
+// lalu isi nama filenya, misalnya foto: "kita1.jpg"
+const KARTU = [
+  { judul: "Terima kasih", isi: "Untuk sabarmu, tawamu, dan semua hal kecil yang bikin hariku lebih hangat.", foto: "" },
+  { judul: "Harapanku", isi: "Semoga kamu sehat, bahagia, dan satu per satu mimpimu tercapai. Aku ikut mendoakan.", foto: "" },
+  { judul: "Janjiku", isi: "Aku akan terus belajar jadi orang yang lebih baik untukmu, dan menemanimu di hari baik maupun berat.", foto: "" }
+];
+
+// Waktu target: 1 Januari 2027 00:00:00 WIB (UTC+7)
+const TARGET = new Date("2027-01-01T00:00:00+07:00").getTime();
+/* ===== BATAS BAGIAN EDIT ===== */
+
+const $ = id => document.getElementById(id);
+let merayakan = false, preview = false, timerKetik, timerGanti;
+
+function ketik() {
+  clearInterval(timerKetik);
+  const huruf = Array.from(PESAN); // aman untuk emoji
+  let i = 0;
+  $("ketik").textContent = "";
+  timerKetik = setInterval(() => {
+    $("ketik").textContent += huruf[i++];
+    if (i >= huruf.length) clearInterval(timerKetik);
+  }, 45);
+}
+
+function ganti(rayakan) {
+  merayakan = rayakan;
+  const lama = $(rayakan ? "tunggu" : "pesta"), baru = $(rayakan ? "pesta" : "tunggu");
+  lama.classList.add("pudar");
+  clearTimeout(timerGanti);
+  timerGanti = setTimeout(() => {
+    lama.hidden = true;
+    baru.hidden = false;
+    baru.classList.remove("pudar");
+    $("galeri").hidden = true;
+    scrollTo(0, 0);
+    if (rayakan) { ketik(); for (let i = 0; i < 6; i++) setTimeout(luncurkan, i * 220); }
+  }, 700);
+}
+
+function perbarui() {
+  const sisa = Math.max(0, TARGET - Date.now());
+  const s = Math.ceil(sisa / 1000);
+  const nilai = { h: s / 86400, j: s / 3600 % 24, m: s / 60 % 60, d: s % 60 };
+  for (const k in nilai) $(k).textContent = String(Math.floor(nilai[k])).padStart(2, "0");
+  if (!sisa && !merayakan) { $("tes").hidden = true; ganti(true); }
+}
+
+KARTU.forEach(k => {
+  const el = document.createElement("article");
+  el.className = "kartu";
+  if (k.foto) { const g = new Image(); g.src = k.foto; g.alt = k.judul; el.append(g); }
+  const j = document.createElement("h2"), p = document.createElement("p");
+  j.textContent = k.judul; p.textContent = k.isi;
+  el.append(j, p);
+  $("galeri").append(el);
+});
+
+$("ulang").onclick = ketik;
+$("lanjut").onclick = () => { $("galeri").hidden = false; $("galeri").scrollIntoView({ behavior: "smooth" }); };
+$("tes").onclick = () => {
+  preview = !preview;
+  $("tes").textContent = preview ? "Kembali ke hitung mundur" : "Preview 2027";
+  ganti(preview);
+};
+
+/* ===== KEMBANG API ===== */
+const cv = $("langit"), ctx = cv.getContext("2d");
+const WARNA = ["#ffd166", "#ff7eb6", "#8fd8ff", "#b892ff", "#ff5464", "#5dff9b"];
+const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let W, H, roket = [], percik = [], jeda = 0;
+const MAKS = innerWidth < 700 ? 500 : 900; // batas partikel agar HP tidak lag
+const acak = (a, b) => a + Math.random() * (b - a);
+const warna = () => WARNA[Math.random() * WARNA.length | 0];
+
+function ukuran() {
+  const r = Math.min(devicePixelRatio || 1, 1.5);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * r; cv.height = H * r;
+  ctx.setTransform(r, 0, 0, r, 0, 0);
+}
+addEventListener("resize", ukuran);
+ukuran();
+
+function tambah(x, y, vx, vy, c, umur) {
+  if (percik.length < MAKS) percik.push({ x, y, vx, vy, c, umur, sisa: umur });
+}
+
+function ledak(x, y) {
+  const c = warna(), c2 = warna(), n = W < 700 ? 55 : 90, kuat = acak(3.5, 6);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = kuat * Math.sqrt(Math.random());
+    tambah(x, y, Math.cos(a) * v, Math.sin(a) * v, i % 4 ? c : c2, acak(45, 85));
+  }
+}
+
+function luncurkan() {
+  const arah = Math.random() * 3 | 0; // 0 bawah, 1 kiri, 2 kanan
+  const x = arah === 0 ? acak(0, W) : arah === 1 ? -10 : W + 10;
+  const y = arah === 0 ? H + 10 : acak(H * .3, H * .85);
+  const tx = acak(W * .12, W * .88), ty = acak(H * .1, H * .55), t = acak(45, 65);
+  roket.push({ x, y, vx: (tx - x) / t, vy: (ty - y) / t, t, c: warna() });
+}
+
+function hujan() { // percikan jatuh dari atas
+  const x = acak(0, W), c = warna();
+  for (let i = 0; i < 16; i++)
+    tambah(x + acak(-50, 50), acak(-60, 0), acak(-.5, .5), acak(1, 3.5), c, acak(80, 140));
+}
+
+function garis(p, x, y, tebal) {
+  ctx.strokeStyle = p.c; ctx.lineWidth = tebal;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(p.x, p.y); ctx.stroke();
+}
+
+let lalu = performance.now();
+function animasi(kini) {
+  const k = Math.min((kini - lalu) / 16.67, 3); lalu = kini; // kecepatan sama di layar 60/120 Hz
+
+  // pudarkan frame lama supaya ada jejak cahaya
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = `rgba(0,0,0,${1 - Math.pow(.77, k)})`;
+  ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.lineCap = "round";
+
+  jeda -= k;
+  if (jeda <= 0) {
+    Math.random() < .25 ? hujan() : luncurkan();
+    jeda = tenang ? 150 : merayakan ? acak(14, 34) : acak(60, 110);
+  }
+
+  roket = roket.filter(r => {
+    const x = r.x, y = r.y;
+    r.x += r.vx * k; r.y += r.vy * k; r.t -= k;
+    garis(r, x, y, 2.5);
+    if (r.t > 0) return true;
+    ledak(r.x, r.y);
+    return false;
+  });
+
+  percik = percik.filter(p => {
+    const x = p.x, y = p.y, gesek = Math.pow(.97, k);
+    p.vx *= gesek; p.vy = p.vy * gesek + .06 * k;
+    p.x += p.vx * k; p.y += p.vy * k; p.sisa -= k;
+    if (p.sisa <= 0) return false;
+    ctx.globalAlpha = Math.min(1, p.sisa / p.umur * 1.5);
+    garis(p, x, y, 2);
+    return true;
+  });
+  requestAnimationFrame(animasi);
+}
+
+// klik / tap di mana saja = ledakan di titik itu
+addEventListener("click", e => { if (!e.target.closest("button")) ledak(e.clientX, e.clientY); });
+
+requestAnimationFrame(animasi);
+perbarui();
+setInterval(perbarui, 250);
+</script>
+</body>
+</html>
